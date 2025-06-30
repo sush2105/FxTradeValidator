@@ -13,8 +13,8 @@ class TradeValidator:
         self.trades_df = None
         self.rules_df = None
         self.validation_results = []
-        self.trade_data_path = '/mnt/data/FX_Trade_Data.xlsx'
-        self.rules_data_path = '/mnt/data/DQ_Rules_Extended.xlsx'
+        self.trade_data_path = './data/FX_Trade_Data.xlsx'
+        self.rules_data_path = './data/DQ_Rules_Extended.xlsx'
         
     def load_data(self):
         """Load trade data and validation rules from Excel files"""
