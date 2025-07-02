@@ -325,14 +325,17 @@ class TradeValidator:
             for ws in [ws_dashboard, ws_trades_received, ws_validation, ws_cde_rules, ws_raw_data]:
                 self._auto_adjust_columns(ws)
             
-            # Save the report
-            report_path = f"Trade_Validation_Report_{datetime.now().strftime('%Y%m%d_%H%M%S')}.xlsx"
+            # Save the report with absolute path
+            report_filename = f"Trade_Validation_Report_{datetime.now().strftime('%Y%m%d_%H%M%S')}.xlsx"
+            report_path = os.path.abspath(report_filename)
             wb.save(report_path)
             logging.info(f"Enhanced validation report generated: {report_path}")
             return report_path
             
         except Exception as e:
             logging.error(f"Error generating validation report: {str(e)}")
+            import traceback
+            logging.error(f"Traceback: {traceback.format_exc()}")
             return None
     
     def _create_dashboard_tab(self, ws, filtered_results, header_fill, header_font, title_font, content_font, green_fill, red_fill):
@@ -519,7 +522,12 @@ class TradeValidator:
     
     def _create_raw_data_tab(self, ws, filtered_results, header_fill, header_font, content_font):
         """Create raw data tab with filtered trade data"""
-        if not filtered_results or not self.trades_df is not None:
+        if not filtered_results or self.trades_df is None or self.trades_df.empty:
+            # Create empty message
+            ws['A1'] = "📄 RAW TRADE DATA (FILTERED)"
+            ws['A1'].font = Font(name="Calibri", size=16, bold=True, color="495057")
+            ws['A3'] = "No trade data available"
+            ws['A3'].font = content_font
             return
         
         # Get trade IDs from filtered results
@@ -529,34 +537,50 @@ class TradeValidator:
         filtered_trades_df = self.trades_df[self.trades_df['Trade_ID'].astype(str).isin(filtered_trade_ids)]
         
         # Title
-        ws.merge_cells('A1:L1')
+        max_cols = max(len(filtered_trades_df.columns), 5) if not filtered_trades_df.empty else 5
+        ws.merge_cells(f'A1:{chr(64 + max_cols)}1')
         ws['A1'] = "📄 RAW TRADE DATA (FILTERED)"
         ws['A1'].font = Font(name="Calibri", size=16, bold=True, color="495057")
         ws['A1'].alignment = Alignment(horizontal="center", vertical="center")
         
         # Add filtered dataframe to sheet
         if not filtered_trades_df.empty:
-            for r_idx, row in enumerate(filtered_trades_df.itertuples(index=False), start=3):
-                if r_idx == 3:  # Header row
-                    for c_idx, col_name in enumerate(filtered_trades_df.columns, start=1):
-                        cell = ws.cell(row=r_idx, column=c_idx, value=col_name)
-                        cell.fill = header_fill
-                        cell.font = header_font
-                        cell.alignment = Alignment(horizontal="center", vertical="center")
-                
+            # Add headers
+            for c_idx, col_name in enumerate(filtered_trades_df.columns, start=1):
+                cell = ws.cell(row=3, column=c_idx, value=col_name)
+                cell.fill = header_fill
+                cell.font = header_font
+                cell.alignment = Alignment(horizontal="center", vertical="center")
+            
+            # Add data rows
+            for r_idx, row in enumerate(filtered_trades_df.itertuples(index=False), start=4):
                 for c_idx, value in enumerate(row, start=1):
-                    ws.cell(row=r_idx + 1, column=c_idx, value=value).font = content_font
+                    ws.cell(row=r_idx, column=c_idx, value=value).font = content_font
+        else:
+            ws['A3'] = "No matching trade data found"
+            ws['A3'].font = content_font
     
     def _auto_adjust_columns(self, ws):
         """Auto-adjust column widths"""
-        for column in ws.columns:
+        from openpyxl.utils import get_column_letter
+        
+        for col_num in range(1, ws.max_column + 1):
             max_length = 0
-            column_letter = column[0].column_letter
-            for cell in column:
+            column_letter = get_column_letter(col_num)
+            
+            for row_num in range(1, ws.max_row + 1):
                 try:
-                    if cell.value and len(str(cell.value)) > max_length:
-                        max_length = len(str(cell.value))
+                    cell = ws.cell(row=row_num, column=col_num)
+                    # Skip merged cells
+                    if hasattr(cell, '__class__') and 'MergedCell' in str(cell.__class__):
+                        continue
+                    
+                    if hasattr(cell, 'value') and cell.value:
+                        cell_length = len(str(cell.value))
+                        if cell_length > max_length:
+                            max_length = cell_length
                 except:
                     pass
-            adjusted_width = min(max_length + 2, 60)  # Max width 60
+            
+            adjusted_width = min(max(max_length + 2, 12), 60)  # Min width 12, Max width 60
             ws.column_dimensions[column_letter].width = adjusted_width

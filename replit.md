@@ -118,10 +118,32 @@ The FX Trade Data Validator is a Flask-based web application designed to validat
 - **Form Validation**: Enhanced client-side validation with Bootstrap styling
 - **Smooth Scrolling**: Automatic navigation to results and alerts
 
+## Latest Updates (July 2, 2025)
+
+### Excel Export System - Fixed & Enhanced
+- **Professional 5-Tab Reports**: Dashboard, Trades Received, Trade Validation, CDE Rules, Raw Data
+- **Client-Ready Formatting**: Professional styling with emojis, color coding, and clear messaging
+- **Filtered Data**: Reports now only include requested trades, not all trades in database
+- **Fixed Export Issues**: Resolved merged cell conflicts and path handling for reliable downloads
+
+### Report Structure Enhancements
+- **Dashboard Tab**: Trade ID → Rule Checked → Pass/Fail → Professional Comments format
+- **CDE Failed Column**: Shows "🎉 Congrats, All CDE Passed, No issue Observed" or "⚠️ Failed Rules: [Rule Names]"
+- **Merged Rule Columns**: Combined status + message in single columns (no more separate status/message)
+- **Professional Messaging**: Eye-catching format with status icons and clear language
+
+### Advanced Features
+- **Multi-Trade Search**: Search multiple Trade IDs simultaneously (comma/space/newline separated)
+- **Direct Excel Download**: Export validation reports without email dependency
+- **Daily Trade Generator**: Creates 15 trades with 1-2 validation discrepancies
+- **Enhanced Dark Mode**: Consistent fonts, colors, and professional styling
+- **Robust Error Handling**: Better error messages and graceful failure recovery
+
 ## Changelog
 
 ```
 Changelog:
+- July 2, 2025: Fixed Excel export issues, enhanced professional reporting, client-ready formatting
 - June 30, 2025: Enhanced multi-trade search, Excel export, daily trade generation, night mode
 - June 30, 2025: Initial setup with basic trade validation functionality
 ```
