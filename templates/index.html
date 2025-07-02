@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="light">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -7,8 +7,123 @@
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
     <link href="{{ url_for('static', filename='style.css') }}" rel="stylesheet">
+    <style>
+        /* Night Mode Styles */
+        [data-theme="dark"] {
+            --bs-body-bg: #1a1a1a;
+            --bs-body-color: #e0e0e0;
+            --bs-primary: #4dabf7;
+            --bs-secondary: #868e96;
+            --bs-success: #51cf66;
+            --bs-danger: #ff6b6b;
+            --bs-warning: #ffd43b;
+            --bs-info: #74c0fc;
+            --bs-light: #343a40;
+            --bs-dark: #f8f9fa;
+        }
+        
+        [data-theme="dark"] body {
+            background: linear-gradient(135deg, #2c3e50 0%, #34495e 100%);
+            color: var(--bs-body-color);
+        }
+        
+        [data-theme="dark"] .navbar {
+            background: #212529 !important;
+        }
+        
+        [data-theme="dark"] .card {
+            background: #2d3748;
+            border-color: #4a5568;
+            color: var(--bs-body-color);
+        }
+        
+        [data-theme="dark"] .card-header {
+            background: #1a202c !important;
+            border-color: #4a5568;
+        }
+        
+        [data-theme="dark"] .form-control {
+            background: #2d3748;
+            border-color: #4a5568;
+            color: var(--bs-body-color);
+        }
+        
+        [data-theme="dark"] .form-control:focus {
+            background: #2d3748;
+            border-color: var(--bs-primary);
+            color: var(--bs-body-color);
+        }
+        
+        [data-theme="dark"] .table {
+            --bs-table-bg: #2d3748;
+            --bs-table-color: var(--bs-body-color);
+        }
+        
+        [data-theme="dark"] .table-striped > tbody > tr:nth-of-type(odd) > td {
+            background-color: rgba(255, 255, 255, 0.05);
+        }
+        
+        [data-theme="dark"] footer {
+            background: #1a202c !important;
+        }
+        
+        .theme-toggle {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            z-index: 1000;
+            border-radius: 50px;
+            padding: 10px 15px;
+        }
+        
+        .trade-search-help {
+            font-size: 0.9em;
+            color: #6c757d;
+            margin-top: 0.5rem;
+        }
+        
+        .action-buttons {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-top: 20px;
+        }
+        
+        .action-buttons .btn {
+            flex: 1;
+            min-width: 200px;
+        }
+        
+        .stats-counter {
+            background: linear-gradient(45deg, #667eea, #764ba2);
+            color: white;
+            padding: 15px;
+            border-radius: 10px;
+            text-align: center;
+            margin-bottom: 10px;
+        }
+        
+        @media (max-width: 768px) {
+            .action-buttons .btn {
+                min-width: 100%;
+                margin-bottom: 10px;
+            }
+            
+            .theme-toggle {
+                position: relative;
+                top: auto;
+                right: auto;
+                margin-bottom: 20px;
+            }
+        }
+    </style>
 </head>
 <body>
+    <!-- Theme Toggle Button -->
+    <button class="btn btn-outline-secondary theme-toggle" onclick="toggleTheme()" title="Toggle Dark/Light Mode">
+        <i class="fas fa-moon" id="theme-icon"></i>
+    </button>
+
     <div class="container-fluid">
         <!-- Header -->
         <div class="row">
@@ -17,8 +132,14 @@
                     <div class="container">
                         <a class="navbar-brand" href="#">
                             <i class="fas fa-chart-line me-2"></i>
-                            FX Trade Validator
+                            FX Trade Validator Pro
                         </a>
+                        <div class="navbar-nav ms-auto">
+                            <span class="navbar-text">
+                                <i class="fas fa-clock me-1"></i>
+                                {{ moment().format('YYYY-MM-DD HH:mm') if moment else 'Live System' }}
+                            </span>
+                        </div>
                     </div>
                 </nav>
             </div>
@@ -27,23 +148,55 @@
         <!-- Main Content -->
         <div class="container mt-4">
             <div class="row justify-content-center">
-                <div class="col-lg-8 col-md-10">
+                <div class="col-lg-10 col-md-12">
                     
                     <!-- Page Title -->
                     <div class="text-center mb-5">
                         <h1 class="display-5 fw-bold text-primary">
                             <i class="fas fa-search me-3"></i>
-                            FX Spot Trade Data Validation
+                            FX Spot Trade Data Validation System
                         </h1>
-                        <p class="lead text-muted">Search and validate FX trade data with comprehensive rule checking</p>
+                        <p class="lead text-muted">Advanced multi-trade search and validation with comprehensive rule checking</p>
+                    </div>
+
+                    <!-- Quick Actions -->
+                    <div class="row mb-4">
+                        <div class="col-md-3 col-sm-6">
+                            <div class="stats-counter">
+                                <h4><i class="fas fa-database"></i></h4>
+                                <h5>Trade Database</h5>
+                                <small>Real-time validation</small>
+                            </div>
+                        </div>
+                        <div class="col-md-3 col-sm-6">
+                            <div class="stats-counter">
+                                <h4><i class="fas fa-file-excel"></i></h4>
+                                <h5>Excel Reports</h5>
+                                <small>Downloadable format</small>
+                            </div>
+                        </div>
+                        <div class="col-md-3 col-sm-6">
+                            <div class="stats-counter">
+                                <h4><i class="fas fa-envelope"></i></h4>
+                                <h5>Email Reports</h5>
+                                <small>Automated delivery</small>
+                            </div>
+                        </div>
+                        <div class="col-md-3 col-sm-6">
+                            <div class="stats-counter">
+                                <h4><i class="fas fa-shield-alt"></i></h4>
+                                <h5>Rule Engine</h5>
+                                <small>7 validation rules</small>
+                            </div>
+                        </div>
                     </div>
 
                     <!-- Flash Messages -->
                     {% with messages = get_flashed_messages(with_categories=true) %}
                         {% if messages %}
                             {% for category, message in messages %}
-                                <div class="alert alert-{{ 'danger' if category == 'error' else 'success' }} alert-dismissible fade show" role="alert">
-                                    <i class="fas fa-{{ 'exclamation-triangle' if category == 'error' else 'check-circle' }} me-2"></i>
+                                <div class="alert alert-{{ 'danger' if category == 'error' else 'warning' if category == 'warning' else 'success' }} alert-dismissible fade show" role="alert">
+                                    <i class="fas fa-{{ 'exclamation-triangle' if category in ['error', 'warning'] else 'check-circle' }} me-2"></i>
                                     {{ message }}
                                     <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
                                 </div>
@@ -56,7 +209,7 @@
                         <div class="card-header bg-gradient-primary text-white">
                             <h4 class="card-title mb-0">
                                 <i class="fas fa-magnifying-glass me-2"></i>
-                                Trade Search
+                                Multi-Trade Search & Validation
                             </h4>
                         </div>
                         <div class="card-body p-4">
@@ -64,30 +217,35 @@
                                 <div class="mb-4">
                                     <label for="trade_id" class="form-label fw-semibold">
                                         <i class="fas fa-hashtag me-1"></i>
-                                        Trade ID
+                                        Trade ID(s) - Multiple Supported
                                     </label>
                                     <div class="input-group input-group-lg">
                                         <span class="input-group-text bg-light">
                                             <i class="fas fa-search text-muted"></i>
                                         </span>
-                                        <input 
-                                            type="text" 
+                                        <textarea 
                                             class="form-control form-control-lg" 
                                             id="trade_id" 
                                             name="trade_id" 
-                                            placeholder="Enter Trade ID (e.g., TRD001)" 
+                                            placeholder="Enter Trade IDs separated by commas, spaces, or new lines&#10;Examples:&#10;TRD001&#10;TRD001, TRD002, TRD003&#10;TRD095 TRD096 TRD097" 
                                             required
-                                            value="{{ trade_id if trade_found else '' }}"
-                                        >
+                                            rows="3"
+                                            style="resize: vertical;"
+                                        >{{ search_input if trades_found else '' }}</textarea>
                                         <div class="invalid-feedback">
-                                            Please enter a valid Trade ID.
+                                            Please enter at least one Trade ID.
                                         </div>
+                                    </div>
+                                    <div class="trade-search-help">
+                                        <i class="fas fa-info-circle me-1"></i>
+                                        <strong>Multi-search support:</strong> Enter multiple Trade IDs separated by commas, spaces, or new lines. Maximum 50 trades per search.
+                                        <br><strong>Quick test IDs:</strong> TRD001-TRD080 (valid), TRD091-TRD100 (with validation errors)
                                     </div>
                                 </div>
                                 <div class="d-grid">
                                     <button type="submit" class="btn btn-primary btn-lg">
                                         <i class="fas fa-search me-2"></i>
-                                        Search Trade
+                                        Search & Validate Trades
                                     </button>
                                 </div>
                             </form>
@@ -95,112 +253,160 @@
                     </div>
 
                     <!-- Trade Results -->
-                    {% if trade_found %}
+                    {% if trades_found %}
                     <div class="card shadow-lg border-0 mb-4">
                         <div class="card-header bg-gradient-success text-white">
                             <h4 class="card-title mb-0">
                                 <i class="fas fa-check-circle me-2"></i>
-                                Trade Found: {{ trade_id }}
+                                Search Results: {{ found_trades|length }} Trade(s) Found
                             </h4>
                         </div>
                         <div class="card-body p-4">
                             
-                            <!-- Trade Details -->
-                            {% if trade_data and trade_data.trade_data %}
+                            <!-- Results Summary -->
                             <div class="row mb-4">
-                                <div class="col-12">
-                                    <h5 class="fw-bold mb-3">
-                                        <i class="fas fa-info-circle me-2"></i>
-                                        Trade Details
-                                    </h5>
-                                    <div class="table-responsive">
-                                        <table class="table table-striped">
-                                            <tbody>
-                                                {% for key, value in trade_data.trade_data.items() %}
-                                                <tr>
-                                                    <td class="fw-semibold">{{ key.replace('_', ' ').title() }}</td>
-                                                    <td>{{ value if value is not none else 'N/A' }}</td>
-                                                </tr>
-                                                {% endfor %}
-                                            </tbody>
-                                        </table>
+                                <div class="col-md-4">
+                                    <div class="alert alert-success">
+                                        <strong>{{ found_trades|length }}</strong> Trades Found
+                                    </div>
+                                </div>
+                                {% if not_found_trades %}
+                                <div class="col-md-4">
+                                    <div class="alert alert-warning">
+                                        <strong>{{ not_found_trades|length }}</strong> Not Found
+                                    </div>
+                                </div>
+                                {% endif %}
+                                <div class="col-md-4">
+                                    <div class="alert alert-info">
+                                        <strong>{{ found_trades|selectattr('data.validation_result.overall_valid')|list|length }}</strong> Passed Validation
                                     </div>
                                 </div>
                             </div>
-                            {% endif %}
 
-                            <!-- Validation Results -->
-                            {% if trade_data and trade_data.validation_result %}
-                            <div class="row mb-4">
-                                <div class="col-12">
-                                    <h5 class="fw-bold mb-3">
-                                        <i class="fas fa-clipboard-check me-2"></i>
-                                        Validation Results
+                            <!-- Individual Trade Results -->
+                            {% for trade in found_trades %}
+                            <div class="card mb-3 border-{{ 'success' if trade.data.validation_result.overall_valid else 'danger' }}">
+                                <div class="card-header bg-{{ 'success' if trade.data.validation_result.overall_valid else 'danger' }} text-white">
+                                    <h5 class="mb-0">
+                                        <i class="fas fa-{{ 'check-circle' if trade.data.validation_result.overall_valid else 'exclamation-triangle' }} me-2"></i>
+                                        Trade ID: {{ trade.trade_id }} - {{ 'PASSED' if trade.data.validation_result.overall_valid else 'FAILED' }}
                                     </h5>
-                                    
-                                    <!-- Overall Status -->
-                                    <div class="alert alert-{{ 'success' if trade_data.validation_result.overall_valid else 'danger' }} d-flex align-items-center">
-                                        <i class="fas fa-{{ 'check-circle' if trade_data.validation_result.overall_valid else 'exclamation-triangle' }} me-2"></i>
-                                        <strong>
-                                            Overall Status: {{ 'PASSED' if trade_data.validation_result.overall_valid else 'FAILED' }}
-                                        </strong>
-                                    </div>
-
-                                    <!-- Validation Details -->
-                                    <div class="table-responsive">
-                                        <table class="table table-bordered">
-                                            <thead class="table-dark">
-                                                <tr>
-                                                    <th>Field</th>
-                                                    <th>Status</th>
-                                                    <th>Message</th>
-                                                    <th>Value</th>
-                                                </tr>
-                                            </thead>
-                                            <tbody>
-                                                {% for validation in trade_data.validation_result.validations %}
-                                                <tr class="table-{{ 'success' if validation.valid else 'danger' }}">
-                                                    <td class="fw-semibold">{{ validation.field.replace('_', ' ').title() }}</td>
-                                                    <td>
-                                                        <span class="badge bg-{{ 'success' if validation.valid else 'danger' }}">
-                                                            <i class="fas fa-{{ 'check' if validation.valid else 'times' }} me-1"></i>
-                                                            {{ 'PASSED' if validation.valid else 'FAILED' }}
-                                                        </span>
-                                                    </td>
-                                                    <td>{{ validation.message }}</td>
-                                                    <td>{{ validation.value if validation.value is not none else 'N/A' }}</td>
-                                                </tr>
-                                                {% endfor %}
-                                            </tbody>
-                                        </table>
+                                </div>
+                                <div class="card-body">
+                                    <!-- Trade Details -->
+                                    <div class="row mb-3">
+                                        <div class="col-md-6">
+                                            <h6><i class="fas fa-info-circle me-1"></i> Trade Details</h6>
+                                            <table class="table table-sm table-striped">
+                                                <tbody>
+                                                    {% for key, value in trade.data.trade_data.items() %}
+                                                    {% if key != 'Trade_ID' %}
+                                                    <tr>
+                                                        <td class="fw-semibold">{{ key.replace('_', ' ').title() }}</td>
+                                                        <td>{{ value if value not in [None, ''] else 'N/A' }}</td>
+                                                    </tr>
+                                                    {% endif %}
+                                                    {% endfor %}
+                                                </tbody>
+                                            </table>
+                                        </div>
+                                        <div class="col-md-6">
+                                            <h6><i class="fas fa-clipboard-check me-1"></i> Validation Results</h6>
+                                            <table class="table table-sm table-bordered">
+                                                <thead class="table-dark">
+                                                    <tr>
+                                                        <th>Field</th>
+                                                        <th>Status</th>
+                                                        <th>Message</th>
+                                                    </tr>
+                                                </thead>
+                                                <tbody>
+                                                    {% for validation in trade.data.validation_result.validations %}
+                                                    <tr class="table-{{ 'success' if validation.valid else 'danger' }}">
+                                                        <td class="fw-semibold">{{ validation.field.replace('_', ' ').title() }}</td>
+                                                        <td>
+                                                            <span class="badge bg-{{ 'success' if validation.valid else 'danger' }}">
+                                                                <i class="fas fa-{{ 'check' if validation.valid else 'times' }} me-1"></i>
+                                                                {{ 'PASS' if validation.valid else 'FAIL' }}
+                                                            </span>
+                                                        </td>
+                                                        <td><small>{{ validation.message }}</small></td>
+                                                    </tr>
+                                                    {% endfor %}
+                                                </tbody>
+                                            </table>
+                                        </div>
                                     </div>
                                 </div>
                             </div>
-                            {% endif %}
+                            {% endfor %}
 
-                            <!-- Email Action -->
+                            <!-- Action Buttons -->
+                            <div class="action-buttons">
+                                <form method="POST" action="/send_email" class="d-inline flex-fill">
+                                    <input type="hidden" name="trade_id" value="{{ search_input }}">
+                                    <button type="submit" class="btn btn-success btn-lg">
+                                        <i class="fas fa-envelope me-2"></i>
+                                        Send Report via Email
+                                    </button>
+                                </form>
+                                
+                                <a href="/export_excel" class="btn btn-warning btn-lg">
+                                    <i class="fas fa-file-excel me-2"></i>
+                                    Download Excel Report
+                                </a>
+                            </div>
+                            
+                            <p class="text-muted text-center mt-3 mb-0">
+                                <small>
+                                    <i class="fas fa-info-circle me-1"></i>
+                                    Reports will be sent to: abhie2206@gmail.com, abhishek.rathore@irsisoftware.com
+                                </small>
+                            </p>
+                        </div>
+                    </div>
+                    {% endif %}
+
+                    <!-- System Tools -->
+                    <div class="card shadow border-0 mb-4">
+                        <div class="card-header bg-light">
+                            <h5 class="card-title mb-0 text-muted">
+                                <i class="fas fa-tools me-2"></i>
+                                System Tools & Data Management
+                            </h5>
+                        </div>
+                        <div class="card-body">
                             <div class="row">
-                                <div class="col-12">
-                                    <div class="d-grid">
-                                        <form method="POST" action="/send_email" class="d-inline">
-                                            <input type="hidden" name="trade_id" value="{{ trade_id }}">
-                                            <button type="submit" class="btn btn-success btn-lg">
-                                                <i class="fas fa-envelope me-2"></i>
-                                                Send Validation Report via Email
-                                            </button>
-                                        </form>
+                                <div class="col-md-6 mb-3">
+                                    <h6><i class="fas fa-download me-1"></i> Data Export</h6>
+                                    <div class="d-grid gap-2">
+                                        <a href="/download_sample_data" class="btn btn-outline-primary">
+                                            <i class="fas fa-file-excel me-2"></i>
+                                            Download Sample Trade Data
+                                        </a>
+                                        <a href="/export_excel" class="btn btn-outline-success">
+                                            <i class="fas fa-file-download me-2"></i>
+                                            Export Validation Report
+                                        </a>
                                     </div>
-                                    <p class="text-muted text-center mt-2 mb-0">
-                                        <small>
-                                            <i class="fas fa-info-circle me-1"></i>
-                                            Report will be sent to: abhie2206@gmail.com, abhishek.rathore@irsisoftware.com
-                                        </small>
-                                    </p>
+                                </div>
+                                <div class="col-md-6 mb-3">
+                                    <h6><i class="fas fa-plus-circle me-1"></i> Data Generation</h6>
+                                    <form method="POST" action="/generate_daily_trades" class="d-grid gap-2">
+                                        <button type="submit" class="btn btn-outline-info">
+                                            <i class="fas fa-calendar-plus me-2"></i>
+                                            Generate 15 Daily Trades
+                                        </button>
+                                    </form>
+                                    <small class="text-muted">
+                                        <i class="fas fa-info-circle me-1"></i>
+                                        Generates 15 new trades with 1-2 validation discrepancies
+                                    </small>
                                 </div>
                             </div>
                         </div>
                     </div>
-                    {% endif %}
 
                     <!-- System Information -->
                     <div class="card shadow border-0 mt-5">
@@ -212,25 +418,32 @@
                         </div>
                         <div class="card-body">
                             <div class="row text-center">
-                                <div class="col-md-4">
+                                <div class="col-md-3 col-sm-6">
                                     <div class="stat-item">
                                         <i class="fas fa-database text-primary fa-2x mb-2"></i>
                                         <h6 class="fw-bold">Data Sources</h6>
                                         <p class="text-muted small">FX_Trade_Data.xlsx<br>DQ_Rules_Extended.xlsx</p>
                                     </div>
                                 </div>
-                                <div class="col-md-4">
+                                <div class="col-md-3 col-sm-6">
                                     <div class="stat-item">
                                         <i class="fas fa-shield-alt text-success fa-2x mb-2"></i>
                                         <h6 class="fw-bold">Validation Rules</h6>
                                         <p class="text-muted small">7 comprehensive<br>validation checks</p>
                                     </div>
                                 </div>
-                                <div class="col-md-4">
+                                <div class="col-md-3 col-sm-6">
                                     <div class="stat-item">
                                         <i class="fas fa-file-excel text-warning fa-2x mb-2"></i>
                                         <h6 class="fw-bold">Report Format</h6>
                                         <p class="text-muted small">Excel with 3 tabs<br>Color-coded results</p>
+                                    </div>
+                                </div>
+                                <div class="col-md-3 col-sm-6">
+                                    <div class="stat-item">
+                                        <i class="fas fa-search text-info fa-2x mb-2"></i>
+                                        <h6 class="fw-bold">Multi-Search</h6>
+                                        <p class="text-muted small">Up to 50 trades<br>per search query</p>
                                     </div>
                                 </div>
                             </div>
@@ -246,7 +459,7 @@
             <div class="container text-center">
                 <p class="mb-0">
                     <i class="fas fa-copyright me-1"></i>
-                    2025 FX Trade Validator - Professional Trade Data Validation System
+                    2025 FX Trade Validator Pro - Advanced Trade Data Validation System
                 </p>
             </div>
         </footer>
@@ -255,8 +468,35 @@
     <!-- Bootstrap JS -->
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
     
-    <!-- Form Validation Script -->
+    <!-- Custom Scripts -->
     <script>
+        // Theme Toggle Functionality
+        function toggleTheme() {
+            const html = document.documentElement;
+            const themeIcon = document.getElementById('theme-icon');
+            const currentTheme = html.getAttribute('data-theme');
+            
+            if (currentTheme === 'dark') {
+                html.setAttribute('data-theme', 'light');
+                themeIcon.className = 'fas fa-moon';
+                localStorage.setItem('theme', 'light');
+            } else {
+                html.setAttribute('data-theme', 'dark');
+                themeIcon.className = 'fas fa-sun';
+                localStorage.setItem('theme', 'dark');
+            }
+        }
+
+        // Load saved theme
+        document.addEventListener('DOMContentLoaded', function() {
+            const savedTheme = localStorage.getItem('theme') || 'light';
+            const html = document.documentElement;
+            const themeIcon = document.getElementById('theme-icon');
+            
+            html.setAttribute('data-theme', savedTheme);
+            themeIcon.className = savedTheme === 'dark' ? 'fas fa-sun' : 'fas fa-moon';
+        });
+
         // Bootstrap form validation
         (function() {
             'use strict';
@@ -274,16 +514,40 @@
             }, false);
         })();
 
-        // Auto-dismiss alerts after 5 seconds
+        // Auto-dismiss success alerts after 5 seconds
         setTimeout(function() {
-            var alerts = document.querySelectorAll('.alert');
+            var alerts = document.querySelectorAll('.alert-success');
             alerts.forEach(function(alert) {
-                if (alert.classList.contains('alert-success')) {
-                    var bsAlert = new bootstrap.Alert(alert);
-                    bsAlert.close();
-                }
+                var bsAlert = new bootstrap.Alert(alert);
+                bsAlert.close();
             });
         }, 5000);
+
+        // Button loading states
+        document.querySelectorAll('form').forEach(function(form) {
+            form.addEventListener('submit', function() {
+                const submitBtn = form.querySelector('button[type="submit"]');
+                if (submitBtn) {
+                    submitBtn.disabled = true;
+                    const originalText = submitBtn.innerHTML;
+                    submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>Processing...';
+                    
+                    // Re-enable after 10 seconds as fallback
+                    setTimeout(function() {
+                        submitBtn.disabled = false;
+                        submitBtn.innerHTML = originalText;
+                    }, 10000);
+                }
+            });
+        });
+
+        // Smooth scroll for alerts
+        document.addEventListener('DOMContentLoaded', function() {
+            const alerts = document.querySelectorAll('.alert');
+            if (alerts.length > 0) {
+                alerts[0].scrollIntoView({ behavior: 'smooth', block: 'center' });
+            }
+        });
     </script>
 </body>
 </html>

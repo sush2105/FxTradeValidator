@@ -88,11 +88,42 @@ The FX Trade Data Validator is a Flask-based web application designed to validat
 - **Input Validation**: Trade ID validation and sanitization
 - **Error Handling**: Comprehensive logging and graceful error recovery
 
+## Recent Enhancements (June 30, 2025)
+
+### Multi-Trade Search Capability
+- **Enhanced Search Engine**: Now supports searching multiple Trade IDs simultaneously
+- **Input Flexibility**: Accepts comma, space, or newline-separated Trade IDs
+- **Batch Processing**: Can process up to 50 trades per search query
+- **Comprehensive Results**: Displays individual validation results for each trade
+
+### Direct Excel Export System
+- **Download Validation Reports**: Direct Excel export functionality without email dependency
+- **Sample Data Download**: Users can download the sample trade data file locally
+- **Timestamped Reports**: Auto-generated filenames with date/time stamps
+
+### Automated Trade Generation
+- **Daily Trade Generator**: Creates 15 new trades daily with realistic data
+- **Built-in Discrepancies**: Automatically includes 1-2 trades with validation errors
+- **Data Continuity**: Appends to existing data while maintaining unique Trade IDs
+
+### Enhanced User Interface
+- **Night Mode Toggle**: Full dark/light theme switching with localStorage persistence
+- **Responsive Design**: Mobile-optimized interface with improved button layouts
+- **Professional Styling**: Enhanced gradients, animations, and visual feedback
+- **System Tools Panel**: Centralized data management and export functions
+
+### Improved User Experience
+- **Loading States**: Visual feedback during form submissions and processing
+- **Auto-dismiss Alerts**: Success messages automatically close after 5 seconds
+- **Form Validation**: Enhanced client-side validation with Bootstrap styling
+- **Smooth Scrolling**: Automatic navigation to results and alerts
+
 ## Changelog
 
 ```
 Changelog:
-- June 30, 2025. Initial setup
+- June 30, 2025: Enhanced multi-trade search, Excel export, daily trade generation, night mode
+- June 30, 2025: Initial setup with basic trade validation functionality
 ```
 
 ## User Preferences

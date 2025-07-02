@@ -3,7 +3,7 @@ import numpy as np
 import os
 import logging
 from openpyxl import Workbook
-from openpyxl.styles import PatternFill, Font
+from openpyxl.styles import PatternFill, Font, Alignment
 from openpyxl.utils.dataframe import dataframe_to_rows
 import re
 from datetime import datetime
@@ -272,140 +272,291 @@ class TradeValidator:
         
         return None
     
-    def generate_validation_report(self):
-        """Generate Excel validation report with 3 tabs"""
+    def generate_validation_report(self, requested_trade_ids=None):
+        """Generate Enhanced Excel validation report with 5 tabs"""
         try:
             wb = Workbook()
             
             # Remove default sheet
-            wb.remove(wb.active)
+            if wb.active:
+                wb.remove(wb.active)
             
-            # Create three worksheets
-            ws_trades_received = wb.create_sheet("Trades Received")
-            ws_raw_data = wb.create_sheet("Raw Data")
+            # Create five worksheets
+            ws_dashboard = wb.create_sheet("Dashboard")
+            ws_trades_received = wb.create_sheet("Trades Received") 
             ws_validation = wb.create_sheet("Trade Validation")
+            ws_cde_rules = wb.create_sheet("CDE Rules")
+            ws_raw_data = wb.create_sheet("Raw Data")
             
-            # Define colors
-            red_fill = PatternFill(start_color="FFCCCC", end_color="FFCCCC", fill_type="solid")
-            green_fill = PatternFill(start_color="CCFFCC", end_color="CCFFCC", fill_type="solid")
-            header_fill = PatternFill(start_color="D9E1F2", end_color="D9E1F2", fill_type="solid")
+            # Define professional colors
+            red_fill = PatternFill(start_color="FF6B6B", end_color="FF6B6B", fill_type="solid")
+            green_fill = PatternFill(start_color="51CF66", end_color="51CF66", fill_type="solid")
+            blue_fill = PatternFill(start_color="4DABF7", end_color="4DABF7", fill_type="solid")
+            header_fill = PatternFill(start_color="495057", end_color="495057", fill_type="solid")
+            warning_fill = PatternFill(start_color="FFD43B", end_color="FFD43B", fill_type="solid")
             
-            # 1. Trades Received Tab
-            if self.trades_df is not None and not self.trades_df.empty:
-                # Add summary information
-                ws_trades_received.append(["FX Spot Trade Data Validation Report"])
-                ws_trades_received.append(["Generated on:", datetime.now().strftime("%Y-%m-%d %H:%M:%S")])
-                ws_trades_received.append([])
-                ws_trades_received.append(["Total Trades Received:", len(self.trades_df)])
-                
-                valid_trades = sum(1 for result in self.validation_results if result['overall_valid'])
-                ws_trades_received.append(["Valid Trades:", valid_trades])
-                ws_trades_received.append(["Invalid Trades:", len(self.validation_results) - valid_trades])
-                ws_trades_received.append([])
-                
-                # Add trade summary table
-                ws_trades_received.append(["Trade ID", "Status", "Issues Count"])
-                
-                for i, result in enumerate(self.validation_results, start=9):
-                    trade_id = result['trade_id']
-                    status = "PASSED" if result['overall_valid'] else "FAILED"
-                    issues_count = sum(1 for v in result['validations'] if not v['valid'])
-                    
-                    ws_trades_received.append([trade_id, status, issues_count])
-                    
-                    # Color code the row
-                    row_num = i
-                    if result['overall_valid']:
-                        for col in range(1, 4):
-                            ws_trades_received.cell(row=row_num, column=col).fill = green_fill
-                    else:
-                        for col in range(1, 4):
-                            ws_trades_received.cell(row=row_num, column=col).fill = red_fill
+            # Professional fonts
+            header_font = Font(name="Calibri", size=12, bold=True, color="FFFFFF")
+            title_font = Font(name="Calibri", size=16, bold=True, color="495057")
+            content_font = Font(name="Calibri", size=11)
             
-            # 2. Raw Data Tab
-            if self.trades_df is not None and not self.trades_df.empty:
-                for r in dataframe_to_rows(self.trades_df, index=False, header=True):
-                    ws_raw_data.append(r)
-                
-                # Format header row
-                for col in range(1, len(self.trades_df.columns) + 1):
-                    ws_raw_data.cell(row=1, column=col).fill = header_fill
-                    ws_raw_data.cell(row=1, column=col).font = Font(bold=True)
+            # Filter validation results for requested trades if provided
+            filtered_results = self.validation_results
+            if requested_trade_ids:
+                trade_ids_list = [tid.strip() for tid in requested_trade_ids.replace(',', ' ').split()]
+                filtered_results = [r for r in self.validation_results if str(r['trade_id']) in trade_ids_list]
             
-            # 3. Trade Validation Tab
-            if self.validation_results:
-                # Create headers
-                headers = ['Trade_ID', 'Overall_Status']
-                validation_fields = ['Trader_ID', 'Algo_Order_Message', 'Currency_1', 'Currency_2', 
-                                   'Country', 'Non_Deliverable_Fixing_Date', 'Sales_Trader_ID']
-                
-                for field in validation_fields:
-                    headers.extend([f"{field}_Status", f"{field}_Message"])
-                
-                ws_validation.append(headers)
-                
-                # Format header row
-                for col in range(1, len(headers) + 1):
-                    ws_validation.cell(row=1, column=col).fill = header_fill
-                    ws_validation.cell(row=1, column=col).font = Font(bold=True)
-                
-                # Add validation data
-                for row_idx, result in enumerate(self.validation_results, start=2):
-                    row_data = [result['trade_id'], "PASSED" if result['overall_valid'] else "FAILED"]
-                    
-                    # Add validation details for each field
-                    validation_dict = {v['field']: v for v in result['validations']}
-                    
-                    for field in validation_fields:
-                        if field in validation_dict:
-                            v = validation_dict[field]
-                            status = "PASSED" if v['valid'] else "FAILED"
-                            message = v['message']
-                        else:
-                            status = "N/A"
-                            message = "Not validated"
-                        
-                        row_data.extend([status, message])
-                    
-                    ws_validation.append(row_data)
-                    
-                    # Color code the overall status
-                    if result['overall_valid']:
-                        ws_validation.cell(row=row_idx, column=2).fill = green_fill
-                    else:
-                        ws_validation.cell(row=row_idx, column=2).fill = red_fill
-                    
-                    # Color code individual field statuses
-                    col_idx = 3
-                    for field in validation_fields:
-                        if field in validation_dict:
-                            if validation_dict[field]['valid']:
-                                ws_validation.cell(row=row_idx, column=col_idx).fill = green_fill
-                            else:
-                                ws_validation.cell(row=row_idx, column=col_idx).fill = red_fill
-                        col_idx += 2
+            # 1. DASHBOARD TAB - Professional overview
+            self._create_dashboard_tab(ws_dashboard, filtered_results, header_fill, header_font, title_font, content_font, green_fill, red_fill)
             
-            # Auto-adjust column widths
-            for ws in [ws_trades_received, ws_raw_data, ws_validation]:
-                for column in ws.columns:
-                    max_length = 0
-                    column_letter = column[0].column_letter
-                    for cell in column:
-                        try:
-                            if len(str(cell.value)) > max_length:
-                                max_length = len(str(cell.value))
-                        except:
-                            pass
-                    adjusted_width = min(max_length + 2, 50)
-                    ws.column_dimensions[column_letter].width = adjusted_width
+            # 2. TRADES RECEIVED TAB - Only requested trades with CDE Failed column
+            self._create_trades_received_tab(ws_trades_received, filtered_results, header_fill, header_font, title_font, content_font, green_fill, red_fill)
             
-            # Save the workbook
-            report_path = "Trade_Validation_Report.xlsx"
+            # 3. TRADE VALIDATION TAB - Merged rule columns
+            self._create_trade_validation_tab(ws_validation, filtered_results, header_fill, header_font, title_font, content_font, green_fill, red_fill, warning_fill)
+            
+            # 4. CDE RULES TAB - All validation rules
+            self._create_cde_rules_tab(ws_cde_rules, header_fill, header_font, title_font, content_font, blue_fill)
+            
+            # 5. RAW DATA TAB - Filtered raw trade data
+            self._create_raw_data_tab(ws_raw_data, filtered_results, header_fill, header_font, content_font)
+            
+            # Auto-adjust column widths for all sheets
+            for ws in [ws_dashboard, ws_trades_received, ws_validation, ws_cde_rules, ws_raw_data]:
+                self._auto_adjust_columns(ws)
+            
+            # Save the report
+            report_path = f"Trade_Validation_Report_{datetime.now().strftime('%Y%m%d_%H%M%S')}.xlsx"
             wb.save(report_path)
-            
-            logging.info(f"Validation report generated: {report_path}")
+            logging.info(f"Enhanced validation report generated: {report_path}")
             return report_path
             
         except Exception as e:
             logging.error(f"Error generating validation report: {str(e)}")
-            raise
+            return None
+    
+    def _create_dashboard_tab(self, ws, filtered_results, header_fill, header_font, title_font, content_font, green_fill, red_fill):
+        """Create professional dashboard tab"""
+        # Title
+        ws.merge_cells('A1:D1')
+        ws['A1'] = "📊 VALIDATION DASHBOARD"
+        ws['A1'].font = Font(name="Calibri", size=18, bold=True, color="495057")
+        ws['A1'].alignment = Alignment(horizontal="center", vertical="center")
+        
+        # Subtitle
+        ws.merge_cells('A2:D2')
+        ws['A2'] = f"Generated on {datetime.now().strftime('%Y-%m-%d at %H:%M:%S')}"
+        ws['A2'].font = Font(name="Calibri", size=11, italic=True, color="6C757D")
+        ws['A2'].alignment = Alignment(horizontal="center")
+        
+        # Headers
+        headers = ["Trade ID", "Rule Checked", "Result", "Comments"]
+        for col, header in enumerate(headers, 1):
+            cell = ws.cell(row=4, column=col, value=header)
+            cell.fill = header_fill
+            cell.font = header_font
+            cell.alignment = Alignment(horizontal="center", vertical="center")
+        
+        # Data rows
+        row = 5
+        for result in filtered_results:
+            trade_id = result['trade_id']
+            for validation in result['validations']:
+                rule_name = validation['field'].replace('_', ' ').title()
+                status = "✅ PASS" if validation['valid'] else "❌ FAIL"
+                comments = "✅ No Issue Observed" if validation['valid'] else "⚠️ Issue observed, please refer Trade Validation sheet for more reference"
+                
+                ws.cell(row=row, column=1, value=trade_id).font = content_font
+                ws.cell(row=row, column=2, value=rule_name).font = content_font
+                
+                status_cell = ws.cell(row=row, column=3, value=status)
+                status_cell.font = Font(name="Calibri", size=11, bold=True)
+                status_cell.fill = green_fill if validation['valid'] else red_fill
+                status_cell.alignment = Alignment(horizontal="center")
+                
+                comment_cell = ws.cell(row=row, column=4, value=comments)
+                comment_cell.font = content_font
+                comment_cell.alignment = Alignment(wrap_text=True)
+                
+                row += 1
+    
+    def _create_trades_received_tab(self, ws, filtered_results, header_fill, header_font, title_font, content_font, green_fill, red_fill):
+        """Create trades received tab with CDE Failed column"""
+        # Title
+        ws.merge_cells('A1:E1')
+        ws['A1'] = "📋 TRADES RECEIVED FOR VALIDATION"
+        ws['A1'].font = title_font
+        ws['A1'].alignment = Alignment(horizontal="center", vertical="center")
+        
+        # Summary stats
+        total_trades = len(filtered_results)
+        passed_trades = sum(1 for r in filtered_results if r['overall_valid'])
+        failed_trades = total_trades - passed_trades
+        
+        ws.merge_cells('A3:B3')
+        ws['A3'] = f"📊 Summary: {total_trades} trades | ✅ {passed_trades} passed | ❌ {failed_trades} failed"
+        ws['A3'].font = Font(name="Calibri", size=12, bold=True, color="495057")
+        
+        # Headers
+        headers = ["Trade ID", "Overall Status", "Issues Count", "CDE Failed", "Success Rate"]
+        for col, header in enumerate(headers, 1):
+            cell = ws.cell(row=5, column=col, value=header)
+            cell.fill = header_fill
+            cell.font = header_font
+            cell.alignment = Alignment(horizontal="center", vertical="center")
+        
+        # Data rows
+        for row_idx, result in enumerate(filtered_results, start=6):
+            trade_id = result['trade_id']
+            status = "✅ PASSED" if result['overall_valid'] else "❌ FAILED"
+            issues_count = sum(1 for v in result['validations'] if not v['valid'])
+            
+            # CDE Failed column logic
+            if result['overall_valid']:
+                cde_failed = "🎉 Congrats, All CDE Passed, No issue Observed"
+                cde_cell_fill = green_fill
+            else:
+                failed_rules = [v['field'].replace('_', ' ').title() for v in result['validations'] if not v['valid']]
+                cde_failed = f"⚠️ Failed Rules: {', '.join(failed_rules)}"
+                cde_cell_fill = red_fill
+            
+            success_rate = f"{((len(result['validations']) - issues_count) / len(result['validations']) * 100):.0f}%"
+            
+            ws.cell(row=row_idx, column=1, value=trade_id).font = content_font
+            
+            status_cell = ws.cell(row=row_idx, column=2, value=status)
+            status_cell.font = Font(name="Calibri", size=11, bold=True)
+            status_cell.fill = green_fill if result['overall_valid'] else red_fill
+            status_cell.alignment = Alignment(horizontal="center")
+            
+            ws.cell(row=row_idx, column=3, value=issues_count).font = content_font
+            
+            cde_cell = ws.cell(row=row_idx, column=4, value=cde_failed)
+            cde_cell.font = content_font
+            cde_cell.fill = cde_cell_fill
+            cde_cell.alignment = Alignment(wrap_text=True)
+            
+            ws.cell(row=row_idx, column=5, value=success_rate).font = content_font
+    
+    def _create_trade_validation_tab(self, ws, filtered_results, header_fill, header_font, title_font, content_font, green_fill, red_fill, warning_fill):
+        """Create trade validation tab with merged rule columns"""
+        # Title
+        ws.merge_cells('A1:H1')
+        ws['A1'] = "🔍 DETAILED TRADE VALIDATION RESULTS"
+        ws['A1'].font = title_font
+        ws['A1'].alignment = Alignment(horizontal="center", vertical="center")
+        
+        # Headers - merged columns for each rule
+        headers = ['Trade ID', 'Overall Status', 'Trader ID', 'Algo Order Message', 'Currency 1', 'Currency 2', 'Country', 'Non Deliverable Fixing Date', 'Sales Trader ID']
+        for col, header in enumerate(headers, 1):
+            cell = ws.cell(row=3, column=col, value=header)
+            cell.fill = header_fill
+            cell.font = header_font
+            cell.alignment = Alignment(horizontal="center", vertical="center", wrap_text=True)
+        
+        # Data rows with merged information
+        for row_idx, result in enumerate(filtered_results, start=4):
+            ws.cell(row=row_idx, column=1, value=result['trade_id']).font = content_font
+            
+            # Overall status
+            overall_status = "✅ PASSED" if result['overall_valid'] else "❌ FAILED"
+            status_cell = ws.cell(row=row_idx, column=2, value=overall_status)
+            status_cell.font = Font(name="Calibri", size=11, bold=True)
+            status_cell.fill = green_fill if result['overall_valid'] else red_fill
+            status_cell.alignment = Alignment(horizontal="center")
+            
+            # Individual rule results (merged status + message)
+            validation_dict = {v['field']: v for v in result['validations']}
+            rule_fields = ['Trader_ID', 'Algo_Order_Message', 'Currency_1', 'Currency_2', 'Country', 'Non_Deliverable_Fixing_Date', 'Sales_Trader_ID']
+            
+            for col_idx, field in enumerate(rule_fields, start=3):
+                if field in validation_dict:
+                    v = validation_dict[field]
+                    status_icon = "✅" if v['valid'] else "❌"
+                    merged_text = f"{status_icon} {v['message']}"
+                    cell = ws.cell(row=row_idx, column=col_idx, value=merged_text)
+                    cell.font = content_font
+                    cell.fill = green_fill if v['valid'] else red_fill
+                    cell.alignment = Alignment(wrap_text=True, vertical="top")
+                else:
+                    ws.cell(row=row_idx, column=col_idx, value="ℹ️ Not validated").font = content_font
+    
+    def _create_cde_rules_tab(self, ws, header_fill, header_font, title_font, content_font, blue_fill):
+        """Create CDE rules reference tab"""
+        # Title
+        ws.merge_cells('A1:E1')
+        ws['A1'] = "📋 CDE VALIDATION RULES REFERENCE"
+        ws['A1'].font = title_font
+        ws['A1'].alignment = Alignment(horizontal="center", vertical="center")
+        
+        # Headers
+        headers = ["Rule ID", "Rule Name", "Field", "Description", "Validation Type"]
+        for col, header in enumerate(headers, 1):
+            cell = ws.cell(row=3, column=col, value=header)
+            cell.fill = header_fill
+            cell.font = header_font
+            cell.alignment = Alignment(horizontal="center", vertical="center")
+        
+        # Rule data
+        rules_data = [
+            ("CDE-001", "Trader ID Validation", "Trader_ID", "Trader ID must be 3-10 alphanumeric characters and not blank", "Format & Completeness"),
+            ("CDE-002", "Algo Order Message Validation", "Algo_Order_Message", "Algo Order Message must not be blank and minimum 5 characters", "Completeness & Length"),
+            ("CDE-003", "Currency 1 Validation", "Currency_1", "Currency 1 must be exactly 3 letters (ISO currency code)", "Format"),
+            ("CDE-004", "Currency 2 Validation", "Currency_2", "Currency 2 must be exactly 3 letters (ISO currency code)", "Format"),
+            ("CDE-005", "Country Validation", "Country", "Country name must be between 5-30 characters", "Length"),
+            ("CDE-006", "Non-deliverable Fixing Date", "Non_Deliverable_Fixing_Date", "Must not be blank except for FX Spot products (conditional logic)", "Conditional"),
+            ("CDE-007", "Sales Trader ID Override", "Sales_Trader_ID", "Override rule: Not applicable if Trade Type is blank", "Override Logic")
+        ]
+        
+        for row_idx, rule in enumerate(rules_data, start=4):
+            for col_idx, value in enumerate(rule, start=1):
+                cell = ws.cell(row=row_idx, column=col_idx, value=value)
+                cell.font = content_font
+                if col_idx == 1:  # Rule ID column
+                    cell.fill = blue_fill
+                    cell.font = Font(name="Calibri", size=11, bold=True)
+                cell.alignment = Alignment(wrap_text=True, vertical="top")
+    
+    def _create_raw_data_tab(self, ws, filtered_results, header_fill, header_font, content_font):
+        """Create raw data tab with filtered trade data"""
+        if not filtered_results or not self.trades_df is not None:
+            return
+        
+        # Get trade IDs from filtered results
+        filtered_trade_ids = [str(r['trade_id']) for r in filtered_results]
+        
+        # Filter trades dataframe
+        filtered_trades_df = self.trades_df[self.trades_df['Trade_ID'].astype(str).isin(filtered_trade_ids)]
+        
+        # Title
+        ws.merge_cells('A1:L1')
+        ws['A1'] = "📄 RAW TRADE DATA (FILTERED)"
+        ws['A1'].font = Font(name="Calibri", size=16, bold=True, color="495057")
+        ws['A1'].alignment = Alignment(horizontal="center", vertical="center")
+        
+        # Add filtered dataframe to sheet
+        if not filtered_trades_df.empty:
+            for r_idx, row in enumerate(filtered_trades_df.itertuples(index=False), start=3):
+                if r_idx == 3:  # Header row
+                    for c_idx, col_name in enumerate(filtered_trades_df.columns, start=1):
+                        cell = ws.cell(row=r_idx, column=c_idx, value=col_name)
+                        cell.fill = header_fill
+                        cell.font = header_font
+                        cell.alignment = Alignment(horizontal="center", vertical="center")
+                
+                for c_idx, value in enumerate(row, start=1):
+                    ws.cell(row=r_idx + 1, column=c_idx, value=value).font = content_font
+    
+    def _auto_adjust_columns(self, ws):
+        """Auto-adjust column widths"""
+        for column in ws.columns:
+            max_length = 0
+            column_letter = column[0].column_letter
+            for cell in column:
+                try:
+                    if cell.value and len(str(cell.value)) > max_length:
+                        max_length = len(str(cell.value))
+                except:
+                    pass
+            adjusted_width = min(max_length + 2, 60)  # Max width 60
+            ws.column_dimensions[column_letter].width = adjusted_width

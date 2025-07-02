@@ -128,6 +128,90 @@ def create_sample_rules_data():
     
     return pd.DataFrame(rules_data)
 
+def create_daily_trades():
+    """Create daily trades (15 trades with 1-2 discrepancies)"""
+    # Load existing data
+    try:
+        existing_df = pd.read_excel('./data/FX_Trade_Data.xlsx')
+        last_trade_id = existing_df['Trade_ID'].str.extract(r'TRD(\d+)').astype(int).max().iloc[0]
+    except:
+        last_trade_id = 0
+    
+    # Create 15 new daily trades
+    daily_trades = []
+    currencies = ['USD', 'EUR', 'GBP', 'JPY', 'CHF', 'CAD', 'AUD', 'NZD']
+    countries = ['United States', 'United Kingdom', 'Germany', 'France', 'Japan', 'Switzerland', 'Canada', 'Australia']
+    product_types = ['FX Spot', 'FX NDF', 'FX Forward']
+    
+    for i in range(1, 16):  # 15 trades
+        trade_id = f"TRD{last_trade_id + i:03d}"
+        
+        # 1-2 trades with discrepancies (trades 14-15)
+        if i >= 14:
+            # Create discrepancy trades
+            trader_id = "" if i == 14 else "INV"  # Invalid trader ID
+            sales_trader_id = "BADID" if i == 15 else ""
+            algo_message = "SHORT" if i == 14 else ""  # Too short or blank
+            currency_1 = "US" if i == 15 else random.choice(currencies)  # Invalid currency
+            currency_2 = random.choice(currencies)
+            country = "USA" if i == 14 else random.choice(countries)  # Too short
+            product_type = random.choice(product_types)
+            trade_type = ""
+            
+            # Wrong fixing date logic for testing
+            if product_type == 'FX NDF':
+                fixing_date = ""  # Should NOT be blank for FX NDF
+            else:
+                fixing_date = (datetime.now() + timedelta(days=random.randint(1, 30))).strftime('%Y-%m-%d')
+            
+        else:
+            # Valid trades
+            trader_id = f"TDR{random.randint(100, 999)}"
+            sales_trader_id = f"STD{random.randint(100, 999)}" if random.random() > 0.2 else ""
+            algo_message = f"AUTO_ORDER_{random.randint(1000, 9999)}_EXECUTED"
+            currency_1 = random.choice(currencies)
+            currency_2 = random.choice([c for c in currencies if c != currency_1])
+            country = random.choice(countries)
+            product_type = random.choice(product_types)
+            trade_type = random.choice(['', 'SALES', 'PROP']) if random.random() > 0.3 else ''
+            
+            # Proper fixing date logic
+            if product_type == 'FX Spot':
+                fixing_date = ""  # Should be blank for FX Spot
+            else:
+                fixing_date = (datetime.now() + timedelta(days=random.randint(1, 30))).strftime('%Y-%m-%d')
+        
+        amount = round(random.uniform(10000, 1000000), 2)
+        rate = round(random.uniform(0.5, 2.0), 6)
+        
+        daily_trades.append({
+            'Trade_ID': trade_id,
+            'Trader_ID': trader_id,
+            'Sales_Trader_ID': sales_trader_id,
+            'Algo_Order_Message': algo_message,
+            'Currency_1': currency_1,
+            'Currency_2': currency_2,
+            'Country': country,
+            'Product_Type': product_type,
+            'Non_Deliverable_Fixing_Date': fixing_date,
+            'Trade_Type': trade_type,
+            'Amount': amount,
+            'Rate': rate
+        })
+    
+    # Append to existing data
+    try:
+        existing_df = pd.read_excel('./data/FX_Trade_Data.xlsx')
+        new_df = pd.DataFrame(daily_trades)
+        combined_df = pd.concat([existing_df, new_df], ignore_index=True)
+        combined_df.to_excel('./data/FX_Trade_Data.xlsx', index=False)
+    except:
+        # If no existing file, create new
+        new_df = pd.DataFrame(daily_trades)
+        new_df.to_excel('./data/FX_Trade_Data.xlsx', index=False)
+    
+    return len(daily_trades)
+
 if __name__ == "__main__":
     # Create the data
     trades_df = create_sample_trade_data()
